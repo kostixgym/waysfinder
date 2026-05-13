@@ -1,0 +1,13 @@
+.env
+*.env.local
+*.log
+
+bin/
+vendor/
+*.test
+*.out
+
+
+.vscode/
+
+.DS_Store
