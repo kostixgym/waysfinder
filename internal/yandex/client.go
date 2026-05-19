@@ -58,7 +58,7 @@ func (c *Client) Search(ctx context.Context, from, to, date string) (*SearchResp
 	return &out, nil
 }
 
-func (c *Client) StationsListStream(ctx context.Context) (io.ReadCloser, error) {
+func (c *Client) StationsList(ctx context.Context) (io.ReadCloser, error) {
 	q := url.Values{}
 	q.Set("apikey", c.apiKey)
 	q.Set("lang", "ru_RU")

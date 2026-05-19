@@ -18,7 +18,7 @@ type Segment struct {
 	Arrival        string   `json:"arrival"`
 	TransportType  string   `json:"transport_type"`
 	Carrier        string   `json:"carrier"`
-	Transfers      int32    `json:"transfers"`
+	Transfers      int      `json:"transfers"`
 	TransferPoints []string `json:"transfer_points,omitempty"`
 	HasTransfers   bool     `json:"has_transfers"`
 	Trips          []*Trip  `json:"trips,omitempty"`

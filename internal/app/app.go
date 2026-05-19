@@ -9,17 +9,17 @@ import (
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/kostaasinskij/waysfinder/internal/bot"
-	"github.com/kostaasinskij/waysfinder/internal/cache"
-	"github.com/kostaasinskij/waysfinder/internal/repository"
-	"github.com/kostaasinskij/waysfinder/internal/routes"
-	"github.com/kostaasinskij/waysfinder/internal/stations"
-	"github.com/kostaasinskij/waysfinder/internal/yandex"
+	"github.com/kostixgym/waysfinder/internal/bot"
+	"github.com/kostixgym/waysfinder/internal/cache"
+	"github.com/kostixgym/waysfinder/internal/routes"
+	"github.com/kostixgym/waysfinder/internal/stations"
+	"github.com/kostixgym/waysfinder/internal/users"
+	"github.com/kostixgym/waysfinder/internal/yandex"
 )
 
 func Run(args []string) error {
 	cmd := "serve"
-	if len(args) > 0 && args[0] != "" && args[0][0] != '-' {
+	if len(args) > 0 {
 		cmd = args[0]
 	}
 	switch cmd {
@@ -27,8 +27,9 @@ func Run(args []string) error {
 		return serve()
 	case "refresh-stations":
 		return refresh()
+	default:
+		return fmt.Errorf("unknown command: %s", cmd)
 	}
-	return fmt.Errorf("unknown command")
 }
 
 func serve() error {
@@ -47,8 +48,8 @@ func serve() error {
 	defer pool.Close()
 
 	c := cache.New(redisAddr)
-	defer c.Rdb.Close()
-	if err := c.Rdb.Ping(ctx).Err(); err != nil {
+	defer c.Close()
+	if err := c.Ping(ctx); err != nil {
 		return fmt.Errorf("redis ping: %w", err)
 	}
 
@@ -59,7 +60,7 @@ func serve() error {
 	fmt.Println("telegram authorized:", api.Self.UserName)
 
 	svc := routes.New(yandex.New(apiKey), c, stations.NewRepo(pool))
-	b := bot.New(api, repository.New(pool), svc)
+	b := bot.New(api, users.New(pool), svc)
 
 	u := tgbotapi.NewUpdate(0)
 	u.Timeout = 30

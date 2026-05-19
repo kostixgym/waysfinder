@@ -1,4 +1,10 @@
-.PHONY: up down down-clean logs ps build refresh-stations test fmt tidy
+.PHONY: init all up down down-clean logs ps build refresh-stations test fmt tidy
+
+init:
+	@test -f .env || cp .env.dist .env
+	@echo "✓ .env ready — fill in TELEGRAM_TOKEN and YANDEX_API_KEY before 'make up'"
+
+all: init up refresh-stations
 
 up:
 	docker compose up -d --build

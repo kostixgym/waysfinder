@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/kostaasinskij/waysfinder/internal/yandex"
+	"github.com/kostixgym/waysfinder/internal/yandex"
 )
 
 const batchSize = 1000
 
-func Refresh(ctx context.Context, yc *yandex.Client, repo *Repo) error {
-	stream, err := yc.StationsListStream(ctx)
+func Refresh(ctx context.Context, yc *yandex.Client, repo *Storage) error {
+	stream, err := yc.StationsList(ctx)
 	if err != nil {
 		return err
 	}

@@ -14,15 +14,15 @@ type Candidate struct {
 	Similarity float32
 }
 
-type Repo struct {
+type Storage struct {
 	pool *pgxpool.Pool
 }
 
-func NewRepo(pool *pgxpool.Pool) *Repo {
-	return &Repo{pool: pool}
+func NewRepo(pool *pgxpool.Pool) *Storage {
+	return &Storage{pool: pool}
 }
 
-func (r *Repo) Resolve(ctx context.Context, query string) ([]Candidate, error) {
+func (r *Storage) Resolve(ctx context.Context, query string) ([]Candidate, error) {
 	q := strings.ToLower(strings.TrimSpace(query))
 	if q == "" {
 		return nil, nil
@@ -57,7 +57,7 @@ type StationRow struct {
 	Region  string
 }
 
-func (r *Repo) UpsertBatch(ctx context.Context, batch []StationRow) error {
+func (r *Storage) UpsertBatch(ctx context.Context, batch []StationRow) error {
 	if len(batch) == 0 {
 		return nil
 	}
@@ -86,7 +86,7 @@ func (r *Repo) UpsertBatch(ctx context.Context, batch []StationRow) error {
 	return tx.Commit(ctx)
 }
 
-func (r *Repo) Count(ctx context.Context) (int, error) {
+func (r *Storage) Count(ctx context.Context) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx, `SELECT count(*) FROM stations`).Scan(&n)
 	return n, err

@@ -8,9 +8,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/kostaasinskij/waysfinder/internal/cache"
-	"github.com/kostaasinskij/waysfinder/internal/stations"
-	"github.com/kostaasinskij/waysfinder/internal/yandex"
+	"github.com/kostixgym/waysfinder/internal/cache"
+	"github.com/kostixgym/waysfinder/internal/stations"
+	"github.com/kostixgym/waysfinder/internal/yandex"
 )
 
 const cacheTTL = 6 * time.Hour
@@ -20,10 +20,10 @@ var ErrInvalidArgument = errors.New("from, to, date are required")
 type Service struct {
 	yc    *yandex.Client
 	cache *cache.Cache
-	repo  *stations.Repo
+	repo  *stations.Storage
 }
 
-func New(yc *yandex.Client, c *cache.Cache, repo *stations.Repo) *Service {
+func New(yc *yandex.Client, c *cache.Cache, repo *stations.Storage) *Service {
 	return &Service{yc: yc, cache: c, repo: repo}
 }
 
@@ -53,7 +53,7 @@ func (s *Service) Search(ctx context.Context, req *SearchRequest) (*SearchRespon
 
 	payload, err := json.Marshal(segments)
 	if err == nil {
-		if err := s.cache.Rdb.Set(ctx, key, payload, cacheTTL).Err(); err != nil {
+		if err := s.cache.Set(ctx, key, payload, cacheTTL); err != nil {
 			fmt.Fprintln(os.Stderr, "cache set:", err)
 		}
 	}
@@ -92,24 +92,31 @@ func mapSegments(in []yandex.Segment) []*Segment {
 }
 
 func buildSegment(s yandex.Segment) *Segment {
-	if !s.HasTransfers {
-		seg := &Segment{
-			Departure: s.Departure,
-			Arrival:   s.Arrival,
-		}
-		if s.From != nil {
-			seg.FromTitle = s.From.Title
-		}
-		if s.To != nil {
-			seg.ToTitle = s.To.Title
-		}
-		if s.Thread != nil {
-			seg.TransportType = s.Thread.TransportType
-			seg.Carrier = s.Thread.Carrier.Title
-		}
-		return seg
+	if s.HasTransfers {
+		return buildWithTransfers(s)
 	}
+	return buildDirect(s)
+}
 
+func buildDirect(s yandex.Segment) *Segment {
+	seg := &Segment{
+		Departure: s.Departure,
+		Arrival:   s.Arrival,
+	}
+	if s.From != nil {
+		seg.FromTitle = s.From.Title
+	}
+	if s.To != nil {
+		seg.ToTitle = s.To.Title
+	}
+	if s.Thread != nil {
+		seg.TransportType = s.Thread.TransportType
+		seg.Carrier = s.Thread.Carrier.Title
+	}
+	return seg
+}
+
+func buildWithTransfers(s yandex.Segment) *Segment {
 	seg := &Segment{
 		Departure:    s.Departure,
 		Arrival:      s.Arrival,
@@ -146,7 +153,7 @@ func buildSegment(s yandex.Segment) *Segment {
 		seg.Trips = append(seg.Trips, trip)
 		pendingTransferPoint = ""
 	}
-	seg.Transfers = int32(len(seg.TransferPoints))
+	seg.Transfers = len(seg.TransferPoints)
 
 	if len(seg.Trips) > 0 {
 		seg.FromTitle = seg.Trips[0].FromTitle
