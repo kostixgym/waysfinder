@@ -18,7 +18,7 @@ type Segment struct {
 	Arrival        string   `json:"arrival"`
 	TransportType  string   `json:"transport_type"`
 	Carrier        string   `json:"carrier"`
-	Transfers      int32    `json:"transfers"`
+	Transfers      int      `json:"transfers"`
 	TransferPoints []string `json:"transfer_points,omitempty"`
 	HasTransfers   bool     `json:"has_transfers"`
 	Trips          []*Trip  `json:"trips,omitempty"`
@@ -45,8 +45,7 @@ type ResolveCityResponse struct {
 }
 
 type CityCandidate struct {
-	Code       string  `json:"code"`
-	Title      string  `json:"title"`
-	Region     string  `json:"region"`
-	Similarity float32 `json:"similarity"`
+	Code   string `json:"code"`
+	Title  string `json:"title"`
+	Region string `json:"region"`
 }

@@ -1,3 +1,5 @@
+-- +goose Up
+-- +goose StatementBegin
 CREATE TABLE users (
     id           BIGSERIAL PRIMARY KEY,
     telegram_id  BIGINT NOT NULL UNIQUE,
@@ -12,8 +14,6 @@ CREATE TABLE dialog_state (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-
 CREATE TABLE stations (
     code        TEXT PRIMARY KEY,
     title       TEXT NOT NULL,
@@ -22,10 +22,13 @@ CREATE TABLE stations (
     region      TEXT,
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX stations_title_trgm_idx ON stations USING gin (title_lower gin_trgm_ops);
+CREATE INDEX stations_title_lower_idx ON stations (title_lower);
+-- +goose StatementEnd
 
-DROP INDEX IF EXISTS stations_title_trgm_idx;
+-- +goose Down
+-- +goose StatementBegin
+DROP INDEX IF EXISTS stations_title_lower_idx;
 DROP TABLE IF EXISTS stations;
-DROP EXTENSION IF EXISTS pg_trgm;
 DROP TABLE IF EXISTS dialog_state;
 DROP TABLE IF EXISTS users;
+-- +goose StatementEnd

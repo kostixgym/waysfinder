@@ -1,4 +1,4 @@
-module github.com/kostaasinskij/waysfinder
+module github.com/kostixgym/waysfinder
 
 go 1.25.0
 

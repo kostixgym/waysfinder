@@ -8,28 +8,27 @@ import (
 )
 
 type Candidate struct {
-	Code       string
-	Title      string
-	Region     string
-	Similarity float32
+	Code   string
+	Title  string
+	Region string
 }
 
-type Repo struct {
+type Storage struct {
 	pool *pgxpool.Pool
 }
 
-func NewRepo(pool *pgxpool.Pool) *Repo {
-	return &Repo{pool: pool}
+func NewRepo(pool *pgxpool.Pool) *Storage {
+	return &Storage{pool: pool}
 }
 
-func (r *Repo) Resolve(ctx context.Context, query string) ([]Candidate, error) {
+func (r *Storage) Resolve(ctx context.Context, query string) ([]Candidate, error) {
 	q := strings.ToLower(strings.TrimSpace(query))
 	if q == "" {
 		return nil, nil
 	}
 
 	rows, err := r.pool.Query(ctx, `
-		SELECT code, title, COALESCE(region, ''), 1.0::real AS sim
+		SELECT code, title, COALESCE(region, '')
 		FROM stations
 		WHERE title_lower = $1
 		LIMIT 5
@@ -42,7 +41,7 @@ func (r *Repo) Resolve(ctx context.Context, query string) ([]Candidate, error) {
 	var out []Candidate
 	for rows.Next() {
 		var c Candidate
-		if err := rows.Scan(&c.Code, &c.Title, &c.Region, &c.Similarity); err != nil {
+		if err := rows.Scan(&c.Code, &c.Title, &c.Region); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -57,7 +56,7 @@ type StationRow struct {
 	Region  string
 }
 
-func (r *Repo) UpsertBatch(ctx context.Context, batch []StationRow) error {
+func (r *Storage) UpsertBatch(ctx context.Context, batch []StationRow) error {
 	if len(batch) == 0 {
 		return nil
 	}
@@ -86,7 +85,7 @@ func (r *Repo) UpsertBatch(ctx context.Context, batch []StationRow) error {
 	return tx.Commit(ctx)
 }
 
-func (r *Repo) Count(ctx context.Context) (int, error) {
+func (r *Storage) Count(ctx context.Context) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx, `SELECT count(*) FROM stations`).Scan(&n)
 	return n, err

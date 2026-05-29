@@ -1,25 +1,28 @@
-package repository
+package users
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/kostixgym/waysfinder/internal/dialog"
 )
 
-type Repo struct {
+type Storage struct {
 	pool *pgxpool.Pool
 }
 
-func New(pool *pgxpool.Pool) *Repo {
-	return &Repo{pool: pool}
+func New(pool *pgxpool.Pool) *Storage {
+	return &Storage{pool: pool}
 }
 
-func (r *Repo) Pool() *pgxpool.Pool { return r.pool }
+func (r *Storage) Pool() *pgxpool.Pool { return r.pool }
 
-func (r *Repo) EnsureUser(ctx context.Context, telegramID int64, username string) (int64, error) {
+func (r *Storage) EnsureUser(ctx context.Context, telegramID int64, username string) (int64, error) {
 	var id int64
 	err := r.pool.QueryRow(ctx, `
 		INSERT INTO users (telegram_id, username)
@@ -39,31 +42,30 @@ func (r *Repo) EnsureUser(ctx context.Context, telegramID int64, username string
 
 type DialogState struct {
 	State string
-	Data  map[string]any
+	Data  dialog.Data
 }
 
-func (r *Repo) GetState(ctx context.Context, userID int64) (DialogState, error) {
+func (r *Storage) GetState(ctx context.Context, userID int64) (DialogState, error) {
 	var s DialogState
 	var raw []byte
 	err := r.pool.QueryRow(ctx, `
 		SELECT state, data FROM dialog_state WHERE user_id = $1
 	`, userID).Scan(&s.State, &raw)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return DialogState{State: "idle", Data: map[string]any{}}, nil
+		return DialogState{State: dialog.StateIdle}, nil
 	}
 	if err != nil {
 		return s, err
 	}
 	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &s.Data)
-	}
-	if s.Data == nil {
-		s.Data = map[string]any{}
+		if err := json.Unmarshal(raw, &s.Data); err != nil {
+			return s, fmt.Errorf("unmarshal dialog data: %w", err)
+		}
 	}
 	return s, nil
 }
 
-func (r *Repo) SaveState(ctx context.Context, userID int64, state string, data map[string]any) error {
+func (r *Storage) SaveState(ctx context.Context, userID int64, state string, data dialog.Data) error {
 	payload, err := json.Marshal(data)
 	if err != nil {
 		return err

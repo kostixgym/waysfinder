@@ -46,7 +46,6 @@ services:
       YANDEX_API_KEY: ${YANDEX_API_KEY}
       POSTGRES_DSN: postgres://${POSTGRES_USER:-waysfinder}:${POSTGRES_PASSWORD:-waysfinder}@postgres:5432/${POSTGRES_DB:-waysfinder}?sslmode=disable
       REDIS_ADDR: redis:6379
-      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:
         condition: service_healthy
@@ -63,7 +62,6 @@ services:
     environment:
       YANDEX_API_KEY: ${YANDEX_API_KEY}
       POSTGRES_DSN: postgres://${POSTGRES_USER:-waysfinder}:${POSTGRES_PASSWORD:-waysfinder}@postgres:5432/${POSTGRES_DB:-waysfinder}?sslmode=disable
-      LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       postgres:
         condition: service_healthy

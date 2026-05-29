@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/kostaasinskij/waysfinder/internal/app"
+	"github.com/kostixgym/waysfinder/internal/app"
 )
 
 func main() {

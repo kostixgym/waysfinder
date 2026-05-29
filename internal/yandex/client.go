@@ -24,6 +24,8 @@ func New(apiKey string) *Client {
 	}
 }
 
+// in future add retry logic for fix network problems
+// now fix a possible network issues is not main idea
 func (c *Client) Search(ctx context.Context, from, to, date string) (*SearchResponse, error) {
 	q := url.Values{}
 	q.Set("apikey", c.apiKey)
@@ -47,7 +49,7 @@ func (c *Client) Search(ctx context.Context, from, to, date string) (*SearchResp
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 		return nil, fmt.Errorf("yandex search: status %d: %s", resp.StatusCode, string(body))
 	}
 
@@ -58,7 +60,7 @@ func (c *Client) Search(ctx context.Context, from, to, date string) (*SearchResp
 	return &out, nil
 }
 
-func (c *Client) StationsListStream(ctx context.Context) (io.ReadCloser, error) {
+func (c *Client) StationsList(ctx context.Context) (*StationsListRoot, error) {
 	q := url.Values{}
 	q.Set("apikey", c.apiKey)
 	q.Set("lang", "ru_RU")
@@ -76,10 +78,19 @@ func (c *Client) StationsListStream(ctx context.Context) (io.ReadCloser, error) 
 		return nil, fmt.Errorf("yandex stations_list: %w", err)
 	}
 
+	defer resp.Body.Close()
+
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		resp.Body.Close()
 		return nil, fmt.Errorf("yandex stations_list: status %d: %s", resp.StatusCode, string(body))
 	}
-	return resp.Body, nil
+
+	var root StationsListRoot
+	if err := json.NewDecoder(resp.Body).Decode(&root); err != nil {
+		return nil, fmt.Errorf("decode stations_list: %w", err)
+	}
+
+	return &root, nil
 }
+
+// health not implement, cause it is a  polling-bot

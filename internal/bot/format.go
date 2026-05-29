@@ -5,8 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kostaasinskij/waysfinder/internal/routes"
+	"github.com/kostixgym/waysfinder/internal/routes"
 )
+
+const tgMessageLimit = 4000
 
 func formatResults(segments []*routes.Segment, fromCache bool) string {
 	var b strings.Builder
@@ -58,5 +60,10 @@ func formatResults(segments []*routes.Segment, fromCache bool) string {
 	if len(segments) > limit {
 		fmt.Fprintf(&b, "and %d more", len(segments)-limit)
 	}
-	return b.String()
+
+	out := b.String()
+	if r := []rune(out); len(r) > tgMessageLimit {
+		out = string(r[:tgMessageLimit]) + "\n…"
+	}
+	return out
 }
