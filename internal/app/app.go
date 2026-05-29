@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
@@ -18,28 +19,29 @@ import (
 )
 
 func Run(args []string) error {
+
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
 	cmd := "serve"
 	if len(args) > 0 {
 		cmd = args[0]
 	}
 	switch cmd {
 	case "serve":
-		return serve()
+		return serve(ctx)
 	case "refresh-stations":
-		return refresh()
+		return refresh(ctx)
 	default:
 		return fmt.Errorf("unknown command: %s", cmd)
 	}
 }
 
-func serve() error {
+func serve(ctx context.Context) error {
 	token := mustEnv("TELEGRAM_TOKEN")
 	apiKey := mustEnv("YANDEX_API_KEY")
 	dsn := mustEnv("POSTGRES_DSN")
 	redisAddr := mustEnv("REDIS_ADDR")
-
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
@@ -66,27 +68,32 @@ func serve() error {
 	u.Timeout = 30
 	updates := api.GetUpdatesChan(u)
 
+	var wg sync.WaitGroup
+
 	fmt.Println("bot polling started")
 	for {
 		select {
 		case <-ctx.Done():
 			api.StopReceivingUpdates()
+			wg.Wait()
 			return nil
 		case upd, ok := <-updates:
 			if !ok {
+				wg.Wait()
 				return nil
 			}
-			go b.Handle(ctx, upd)
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				b.Handle(ctx, upd)
+			}()
 		}
 	}
 }
 
-func refresh() error {
+func refresh(ctx context.Context) error {
 	apiKey := mustEnv("YANDEX_API_KEY")
 	dsn := mustEnv("POSTGRES_DSN")
-
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer cancel()
 
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {

@@ -2,7 +2,6 @@ package stations
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"github.com/kostixgym/waysfinder/internal/yandex"
@@ -11,15 +10,9 @@ import (
 const batchSize = 1000
 
 func Refresh(ctx context.Context, yc *yandex.Client, repo *Storage) error {
-	stream, err := yc.StationsList(ctx)
+	root, err := yc.StationsList(ctx)
 	if err != nil {
 		return err
-	}
-	defer stream.Close()
-
-	var root yandex.StationsListRoot
-	if err := json.NewDecoder(stream).Decode(&root); err != nil {
-		return fmt.Errorf("decode stations_list: %w", err)
 	}
 
 	var (

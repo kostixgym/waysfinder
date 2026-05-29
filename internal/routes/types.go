@@ -45,8 +45,7 @@ type ResolveCityResponse struct {
 }
 
 type CityCandidate struct {
-	Code       string  `json:"code"`
-	Title      string  `json:"title"`
-	Region     string  `json:"region"`
-	Similarity float32 `json:"similarity"`
+	Code   string `json:"code"`
+	Title  string `json:"title"`
+	Region string `json:"region"`
 }

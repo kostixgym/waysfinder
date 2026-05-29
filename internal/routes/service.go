@@ -74,10 +74,9 @@ func (s *Service) ResolveCity(ctx context.Context, req *ResolveCityRequest) (*Re
 	out := &ResolveCityResponse{Candidates: make([]*CityCandidate, 0, len(cands))}
 	for _, c := range cands {
 		out.Candidates = append(out.Candidates, &CityCandidate{
-			Code:       c.Code,
-			Title:      c.Title,
-			Region:     c.Region,
-			Similarity: c.Similarity,
+			Code:   c.Code,
+			Title:  c.Title,
+			Region: c.Region,
 		})
 	}
 	return out, nil

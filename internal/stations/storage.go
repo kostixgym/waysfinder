@@ -8,10 +8,9 @@ import (
 )
 
 type Candidate struct {
-	Code       string
-	Title      string
-	Region     string
-	Similarity float32
+	Code   string
+	Title  string
+	Region string
 }
 
 type Storage struct {
@@ -29,7 +28,7 @@ func (r *Storage) Resolve(ctx context.Context, query string) ([]Candidate, error
 	}
 
 	rows, err := r.pool.Query(ctx, `
-		SELECT code, title, COALESCE(region, ''), 1.0::real AS sim
+		SELECT code, title, COALESCE(region, '')
 		FROM stations
 		WHERE title_lower = $1
 		LIMIT 5
@@ -42,7 +41,7 @@ func (r *Storage) Resolve(ctx context.Context, query string) ([]Candidate, error
 	var out []Candidate
 	for rows.Next() {
 		var c Candidate
-		if err := rows.Scan(&c.Code, &c.Title, &c.Region, &c.Similarity); err != nil {
+		if err := rows.Scan(&c.Code, &c.Title, &c.Region); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"runtime/debug"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 
@@ -66,10 +67,20 @@ func New(api *tgbotapi.BotAPI, user *users.Storage, svc *routes.Service) *Bot {
 }
 
 func (b *Bot) Handle(ctx context.Context, upd tgbotapi.Update) {
+	defer func() {
+		if r := recover(); r != nil {
+			fmt.Fprintf(os.Stderr, "panic: %v\n%s\n", r, debug.Stack())
+		}
+	}()
+
 	if upd.Message == nil {
 		return
 	}
 	msg := upd.Message
+
+	if msg.From == nil {
+		return
+	}
 
 	userID, err := b.ctx.users.EnsureUser(ctx, msg.From.ID, msg.From.UserName)
 	if err != nil {

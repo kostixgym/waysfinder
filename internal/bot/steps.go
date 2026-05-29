@@ -12,6 +12,8 @@ import (
 	"github.com/kostixgym/waysfinder/internal/routes"
 )
 
+const msgCityNotFound = "City not found. Try again."
+
 func stepStart(ctx context.Context, c *Ctx, msg *tgbotapi.Message, userID int64, _ dialog.Data) error {
 	c.Save(ctx, userID, dialog.StateAwaitingFrom, dialog.Data{})
 	c.Send(msg.Chat.ID, "Hi! I'll help you find a route. Where are you starting from?")
@@ -21,7 +23,7 @@ func stepStart(ctx context.Context, c *Ctx, msg *tgbotapi.Message, userID int64,
 func stepFrom(ctx context.Context, c *Ctx, msg *tgbotapi.Message, userID int64, data dialog.Data) error {
 	city, ok := c.ResolveCity(ctx, msg.Text)
 	if !ok {
-		c.Send(msg.Chat.ID, "City not found. Try again.")
+		c.Send(msg.Chat.ID, msgCityNotFound)
 		return nil
 	}
 	data.FromCode = city.Code
@@ -34,7 +36,7 @@ func stepFrom(ctx context.Context, c *Ctx, msg *tgbotapi.Message, userID int64, 
 func stepTo(ctx context.Context, c *Ctx, msg *tgbotapi.Message, userID int64, data dialog.Data) error {
 	city, ok := c.ResolveCity(ctx, msg.Text)
 	if !ok {
-		c.Send(msg.Chat.ID, "City not found. Try again.")
+		c.Send(msg.Chat.ID, msgCityNotFound)
 		return nil
 	}
 	data.ToCode = city.Code
